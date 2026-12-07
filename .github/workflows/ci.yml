@@ -1,0 +1,39 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Build Docker image
+        uses: docker/build-push-action@v4
+        with:
+          context: .ci/
+          file: .ci/Dockerfile.focal
+          tags: libdiana-ci:latest
+          push: false
+          load: true
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+      - name: Build and test
+        uses: addnab/docker-run-action@v3
+        with:
+          image: libdiana-ci:latest
+          options: -v ${{ github.workspace }}:/workspaces
+          run: |
+            set -e
+            cd /workspaces
+            cmake -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTS=ON -DBUILD_EXAMPLES=ON -B build -S .
+            cmake --build build -- -j$(nproc)
+            # Only the default test target: the sanitizer targets are environment dependent.
+            (cd build && ctest -R '^Default$' --output-on-failure)

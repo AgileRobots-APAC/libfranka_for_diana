@@ -1,0 +1,33 @@
+<?xml version="1.0"?>
+<?xml-model
+   href="http://download.ros.org/schema/package_format3.xsd"
+   schematypens="http://www.w3.org/2001/XMLSchema"?>
+<package format="3">
+  <name>libdiana</name>
+  <version>1.0.0</version>
+  <description>libdiana is a fork of libfranka 0.18.2, a C++ library for Agile Robots Diana arms</description>
+  <maintainer email="service.apac@agile-robots.com">Agile Robots SE</maintainer>
+  <license>Apache 2.0</license>
+
+  <url type="website">https://github.com/frankarobotics/libfranka</url>
+  <author>Agile Robots SE</author>
+  <author>Franka Robotics GmbH (upstream libfranka)</author>
+
+  <buildtool_depend>cmake</buildtool_depend>
+
+  <build_depend>eigen</build_depend>
+  <build_depend>fmt</build_depend>
+  <build_depend>libpoco-dev</build_depend>
+  <build_depend>pinocchio</build_depend>
+
+  <exec_depend>fmt</exec_depend>
+  <exec_depend>libpoco-dev</exec_depend>
+  <exec_depend>pinocchio</exec_depend>
+
+  <doc_depend>doxygen</doc_depend>
+  <doc_depend>graphviz</doc_depend>
+
+  <export>
+    <build_type>cmake</build_type>
+  </export>
+</package>

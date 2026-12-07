@@ -1,0 +1,14 @@
+get_filename_component(Diana_CMAKE_DIR "${CMAKE_CURRENT_LIST_FILE}" PATH)
+
+set(THREADS_PREFER_PTHREAD_FLAG ON)
+find_package(Threads REQUIRED)
+
+find_package(fmt REQUIRED)
+
+if(NOT TARGET Diana::Diana)
+  include("${Diana_CMAKE_DIR}/DianaTargets.cmake")
+endif()
+
+# It is recommended to use target_link_libraries(<target> Diana::Diana) instead.
+set(Diana_LIBRARIES Diana::Diana)
+get_target_property(Diana_INCLUDE_DIRS Diana::Diana INTERFACE_INCLUDE_DIRECTORIES)
