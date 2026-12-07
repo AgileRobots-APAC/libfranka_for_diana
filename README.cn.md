@@ -58,7 +58,7 @@ Diana 机械臂与 libfranka 原本面向的 Franka Research 机器人使用相�
 - 测试适配了新接口并做了扩充（`test/robot_limits_tests.cpp`：各臂型的限幅、所有组合的臂型校验、
   大小写不敏感的匹配），模拟服务器可以配置上报的机器人类型。
 - GitHub：新增 `.github/workflows/ci.yml`（编译和 `Default` 测试）；Debian 包的
-  workflow 不再使用子模块；上游的文档 workflow 改成只能手动触发。
+  workflow 不再使用子模块，只能手动触发，也不再创建 GitHub release；上游的文档 workflow 改成只能手动触发。
 - `.ci/Dockerfile.focal` 改为下载经过校验的 Boost 压缩包，只编译 pinocchio 需要的 Boost 库并并行编译
   （比克隆整个 Boost 快得多）。镜像里还保存了 GoogleTest v1.15.2 的源码，`cmake/SetupGoogleTest.cmake`
   通过环境变量 `FETCHCONTENT_SOURCE_DIR_GTEST` 使用它，不再从 GitHub 克隆。镜像里还装了 numpy，

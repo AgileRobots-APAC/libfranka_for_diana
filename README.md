@@ -79,7 +79,7 @@ Compared to upstream libfranka 0.18.2:
   arm type check for every combination, case-insensitive matching); the mock server can report
   a configurable robot type.
 - GitHub: new `.github/workflows/ci.yml` (build and `Default` tests); the
-  Debian package workflow no longer uses submodules; the upstream documentation workflows are manual
+  Debian package workflow no longer uses submodules, runs only manually and creates no GitHub release; the upstream documentation workflows are manual
   only.
 - `.ci/Dockerfile.focal` downloads a checked Boost tarball and builds only the Boost libraries that
   pinocchio needs, with parallel jobs (much faster than cloning all of Boost). It also stores the

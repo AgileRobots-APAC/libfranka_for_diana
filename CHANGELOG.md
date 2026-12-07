@@ -27,7 +27,8 @@ This section states the changes made to the original software (Apache-2.0, secti
   <franka/...>` and the `franka::` namespace are unchanged in application code. Version 1.0.0,
   vendor Agile Robots SE; the SOVERSION is `1.0`.
 - **Project name.** The CMake project is called `libfranka_for_diana` (was `libfranka`); the library
-  it builds keeps the name `libdiana`. The Debian/TGZ package files are still named `libdiana_<version>_<arch>`.
+  it builds keeps the name `libdiana`. The Debian/TGZ package files are named `libdiana_<version>_<arch>`,
+  e.g. `libdiana_1.0.0_amd64.deb` (the package version has no leading `v`, which dpkg would reject).
 
 #### Added
 - `include/franka/robot_limits.h`: `ArmType`, `RateLimits` and the per-arm limit tables.
@@ -41,7 +42,7 @@ This section states the changes made to the original software (Apache-2.0, secti
 
 #### CI and tooling
 - New `.github/workflows/ci.yml`: build and run the `Default` tests.
-- `libfranka-build.yml` no longer checks out submodules; `doxygen.yml` and `pylibfranka-docs.yml` are
+- `libfranka-build.yml` no longer checks out submodules, runs only manually and no longer creates a GitHub release (it uploads the `.deb` as a workflow artifact); `doxygen.yml` and `pylibfranka-docs.yml` are
   manual only (the Doxygen redirect points to this repository's GitHub Pages).
 - `.ci/Dockerfile.focal`: downloads the Boost 1.77.0 tarball (SHA256 checked) instead of cloning all
   of Boost, builds only the compiled libraries pinocchio needs, and uses parallel jobs.

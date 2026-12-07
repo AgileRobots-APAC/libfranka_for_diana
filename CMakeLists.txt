@@ -224,7 +224,8 @@ endif()
 
 ## Packaging
 set(PACKAGE_VERSION ${libfranka_VERSION})
-set(PACKAGE_TAG v${libfranka_VERSION})
+# Debian versions must start with a digit, so the package version has no leading "v".
+set(PACKAGE_TAG ${libfranka_VERSION})
 execute_process(COMMAND dpkg --print-architecture OUTPUT_VARIABLE PACKAGE_ARCH OUTPUT_STRIP_TRAILING_WHITESPACE)
 
 set(CPACK_PACKAGE_VENDOR "Agile Robots SE")
