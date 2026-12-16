@@ -1,4 +1,5 @@
 // Copyright (c) 2025 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <atomic>
 #include <chrono>
@@ -43,8 +44,8 @@ void signalHandler(int signal) {
 
 int main(int argc, char** argv) {
   // Check whether the required arguments were passed
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <robot-hostname>" << std::endl;
+  ExampleArgs args;
+  if (!parseExampleArgs(argc, argv, 0, "", &args)) {
     return -1;
   }
 
@@ -56,14 +57,29 @@ int main(int argc, char** argv) {
 
   std::shared_ptr<franka::Robot> robot;
   try {
-    robot = std::make_shared<franka::Robot>(argv[1], franka::RealtimeConfig::kIgnore);
+    robot = std::make_shared<franka::Robot>(args.hostname, args.arm_type, args.realtime_config);
   } catch (const std::exception& exception) {
     franka::logging::logError("Could not connect to robot: {}", exception.what());
     return -1;
   }
-  setDefaultBehavior(*robot);
+  setDefaultBehavior(*robot, *args.profile);
 
-  std::array<double, 7> initial_position{{0, -M_PI_4, 0, -3 * M_PI_4, 0, M_PI_2, M_PI_4}};
+  // First move the robot to a suitable joint configuration. This has to happen before the robot is
+  // handed over to the AsyncPositionControlHandler below.
+  std::array<double, 7> initial_position = args.profile->q_ready;
+  try {
+    MotionGenerator motion_generator(0.5, initial_position);
+    std::cout << "WARNING: This example will move the robot! "
+              << "Please make sure to have the user stop button at hand!" << std::endl
+              << "Press Enter to continue..." << std::endl;
+    std::cin.ignore();
+    robot->control(motion_generator);
+    std::cout << "Finished moving to initial joint configuration." << std::endl;
+  } catch (const franka::Exception& exception) {
+    franka::logging::logError("Could not move to the initial configuration: {}", exception.what());
+    return -1;
+  }
+
   std::chrono::duration<double> time = 0.0s;
   auto direction = 1.0;
   auto calculate_joint_position_target = [&initial_position, &time,
@@ -75,7 +91,7 @@ int main(int argc, char** argv) {
 
     std::array<double, 7> target_positions;
     for (size_t i = 0; i < target_positions.size(); ++i) {
-      target_positions[i] = initial_position[i] + direction * 0.25;
+      target_positions[i] = initial_position[i] + direction * 0.1;
     }
 
     time_since_last_log += period;

@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Agile Robots SE (modifications: arm type selection)
 import os
 import re
 import subprocess
@@ -43,7 +44,7 @@ def update_version_file():
     else:
         # Create the file if it doesn't exist
         with open(version_file, 'w') as f:
-            f.write(f'''"""Version information for pylibfranka."""
+            f.write(f'''"""Version information for pylibdiana."""
 
 __all__ = ['__version__']
 
@@ -112,17 +113,18 @@ class CMakeBuild(build_ext):
 
 
 setup(
-    name="pylibfranka",
+    name="pylibdiana",
     version=get_version(),
-    packages=["pylibfranka"],
+    packages=["pylibdiana"],
+    package_dir={"pylibdiana": "pylibfranka"},
     python_requires=">=3.8",
     install_requires=["numpy>=1.19.0"],
-    ext_modules=[CMakeExtension("pylibfranka._pylibfranka")],
+    ext_modules=[CMakeExtension("pylibdiana._pylibfranka")],
     cmdclass={
         "build_ext": CMakeBuild,
     },
     zip_safe=False,
     package_data={
-        "pylibfranka": ["*.so", "*.pyd"],
+        "pylibdiana": ["*.so", "*.pyd"],
     },
 )

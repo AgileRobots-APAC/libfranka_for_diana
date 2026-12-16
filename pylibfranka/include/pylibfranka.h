@@ -1,4 +1,5 @@
 // Copyright (c) 2025 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: arm type selection)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 
 /**
@@ -29,6 +30,7 @@
 #include <franka/control_types.h>
 #include <franka/model.h>
 #include <franka/robot.h>
+#include <franka/robot_limits.h>
 #include <pybind11/eigen.h>
 #include <pybind11/pybind11.h>
 #include <pybind11/stl.h>
@@ -39,6 +41,7 @@ namespace pylibfranka {
 class PyRobot {
  public:
   explicit PyRobot(const std::string& robot_ip_address,
+                   franka::ArmType arm_type,
                    franka::RealtimeConfig realtime_config = franka::RealtimeConfig::kEnforce);
   ~PyRobot() = default;
 

@@ -38,4 +38,4 @@ target_link_libraries(_pylibfranka PRIVATE
 )
 
 # Install the Python module
-install(TARGETS _pylibfranka DESTINATION pylibfranka)
+install(TARGETS _pylibfranka DESTINATION pylibdiana)

@@ -1,7 +1,7 @@
 Control Interface
 =================
 
-.. currentmodule:: pylibfranka
+.. currentmodule:: pylibdiana
 
 The control interface provides real-time command and feedback for robot control.
 It is returned by the ``start_*`` methods of the :class:`Robot` class.

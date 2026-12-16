@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #pragma once
 
@@ -10,6 +11,7 @@
 #include <franka/control_types.h>
 #include <franka/duration.h>
 #include <franka/lowpass_filter.h>
+#include <franka/robot_limits.h>
 #include <franka/robot_model_base.h>
 #include <franka/robot_state.h>
 #include <research_interface/robot/service_types.h>
@@ -81,15 +83,22 @@ class Robot {
    * Establishes a connection with the robot.
    *
    * @param[in] franka_address IP/hostname of the robot.
+   * @param[in] arm_type Type of the connected robot (e.g. ArmType::kDiana7). It selects the
+   * rate limits used when `limit_rate` is enabled. There is intentionally no default, so that the
+   * limits of the wrong arm type can never be applied by accident. The arm type is checked against
+   * the robot type reported by the controller (the `name` of the `<robot>` element of its URDF,
+   * e.g. "diana7g2"; case and surrounding whitespace are ignored); a mismatch is an error.
    * @param[in] realtime_config if set to Enforce, an exception will be thrown if realtime priority
    * cannot be set when required. Setting realtime_config to Ignore disables this behavior.
    * @param[in] log_size sets how many last states should be kept for logging purposes.
    * The log is provided when a ControlException is thrown.
    *
    * @throw NetworkException if the connection is unsuccessful.
+   * @throw ArmTypeMismatchException if `arm_type` does not match the connected robot.
    * @throw IncompatibleVersionException if this version of `libfranka` is not supported.
    */
   explicit Robot(const std::string& franka_address,
+                 ArmType arm_type,
                  RealtimeConfig realtime_config = RealtimeConfig::kEnforce,
                  size_t log_size = 50);
 

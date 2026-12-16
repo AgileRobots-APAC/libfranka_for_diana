@@ -1,7 +1,7 @@
 Gripper
 =======
 
-.. currentmodule:: pylibfranka
+.. currentmodule:: pylibdiana
 
 Interface for controlling the Franka Hand gripper.
 

@@ -25,13 +25,13 @@ else
 fi
 
 # Test the installation
-echo "Testing pylibfranka import..."
+echo "Testing pylibdiana import..."
 cd /
 python -c "
-import pylibfranka
-print('pylibfranka imported successfully')
+import pylibdiana
+print('pylibdiana imported successfully')
 try:
-    print(f'Version: {pylibfranka.__version__}')
+    print(f'Version: {pylibdiana.__version__}')
 except AttributeError:
     print('No version attribute found')
 "

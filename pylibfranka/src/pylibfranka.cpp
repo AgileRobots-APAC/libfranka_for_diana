@@ -1,4 +1,5 @@
 // Copyright (c) 2025 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: arm type selection)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 
 #include "pylibfranka.h"
@@ -68,8 +69,10 @@ franka::Gripper::ServerVersion PyGripper::serverVersion() {
   return gripper_->serverVersion();
 }
 
-PyRobot::PyRobot(const std::string& franka_address, franka::RealtimeConfig realtime_config)
-    : robot_(std::make_unique<franka::Robot>(franka_address, realtime_config)) {}
+PyRobot::PyRobot(const std::string& franka_address,
+                 franka::ArmType arm_type,
+                 franka::RealtimeConfig realtime_config)
+    : robot_(std::make_unique<franka::Robot>(franka_address, arm_type, realtime_config)) {}
 
 auto PyRobot::startTorqueControl() -> std::unique_ptr<franka::ActiveControlBase> {
   return robot_->startTorqueControl();
@@ -148,6 +151,8 @@ PYBIND11_MODULE(_pylibfranka, m) {
 
   // Bind exceptions
   py::register_exception<franka::Exception>(m, "FrankaException");
+  py::register_exception<franka::ArmTypeMismatchException>(m, "ArmTypeMismatchException",
+                                                           PyExc_RuntimeError);
   py::register_exception<franka::CommandException>(m, "CommandException", PyExc_RuntimeError);
   py::register_exception<franka::NetworkException>(m, "NetworkException", PyExc_RuntimeError);
   py::register_exception<franka::ControlException>(m, "ControlException", PyExc_RuntimeError);
@@ -180,6 +185,14 @@ PYBIND11_MODULE(_pylibfranka, m) {
     )pbdoc")
       .value("kEnforce", franka::RealtimeConfig::kEnforce, "Enforce real-time requirements")
       .value("kIgnore", franka::RealtimeConfig::kIgnore, "Ignore real-time requirements");
+
+  // Bind ArmType enum
+  py::enum_<franka::ArmType>(m, "ArmType", R"pbdoc(
+        Diana arm type. Selects the rate limits that are applied to a Robot.
+    )pbdoc")
+      .value("kDiana3", franka::ArmType::kDiana3, "Diana3")
+      .value("kDiana7", franka::ArmType::kDiana7, "Diana7")
+      .value("kDiana7G2", franka::ArmType::kDiana7G2, "Diana7G2");
 
   // Bind RobotMode enum
   py::enum_<franka::RobotMode>(m, "RobotMode", R"pbdoc(
@@ -593,11 +606,13 @@ PYBIND11_MODULE(_pylibfranka, m) {
         Provides real-time control capabilities including torque, position,
         and velocity control modes.
     )pbdoc")
-      .def(py::init<const std::string&, franka::RealtimeConfig>(), py::arg("robot_ip_address"),
+      .def(py::init<const std::string&, franka::ArmType, franka::RealtimeConfig>(),
+           py::arg("robot_ip_address"), py::arg("arm_type"),
            py::arg("realtime_config") = franka::RealtimeConfig::kEnforce, R"pbdoc(
-        Connect to a Franka robot.
+        Connect to a Diana robot.
 
         @param robot_ip_address IP address or hostname of the robot
+        @param arm_type Arm type of the robot (required, selects the rate limits)
         @param realtime_config Real-time scheduling requirements (default: kEnforce)
     )pbdoc")
       .def("start_torque_control", &PyRobot::startTorqueControl, R"pbdoc(

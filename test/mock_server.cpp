@@ -12,16 +12,36 @@
 #include "test_utils.h"
 
 namespace {
-// Helper function to get test URDF content
+std::string& mockRobotTypeStorage() {
+  static std::string robot_type = "diana7";
+  return robot_type;
+}
+
+// Helper function to get test URDF content. The name of the <robot> element is the robot type that
+// the mock robot reports (see setMockRobotType()).
 std::string getTestUrdfContent() {
   static std::string cached_urdf;
   if (cached_urdf.empty()) {
     std::string urdf_path = franka_test_utils::getUrdfPath(__FILE__);
     cached_urdf = franka_test_utils::readFileToString(urdf_path);
   }
-  return cached_urdf;
+  std::string urdf = cached_urdf;
+  const std::string original = "<robot name=\"fr3\">";
+  auto pos = urdf.find(original);
+  if (pos != std::string::npos) {
+    urdf.replace(pos, original.size(), "<robot name=\"" + mockRobotTypeStorage() + "\">");
+  }
+  return urdf;
 }
 }  // namespace
+
+void setMockRobotType(const std::string& robot_type) {
+  mockRobotTypeStorage() = robot_type;
+}
+
+std::string getMockRobotType() {
+  return mockRobotTypeStorage();
+}
 
 template <typename C>
 MockServer<C>::MockServer(ConnectCallbackT on_connect, uint32_t sequence_number)

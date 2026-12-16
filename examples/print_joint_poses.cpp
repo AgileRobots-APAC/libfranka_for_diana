@@ -1,10 +1,13 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type examples)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <iostream>
 #include <iterator>
 
 #include <franka/exception.h>
 #include <franka/model.h>
+
+#include "examples_common.h"
 
 /**
  * @example print_joint_poses.cpp
@@ -22,13 +25,13 @@ std::ostream& operator<<(std::ostream& ostream, const std::array<T, N>& array) {
 }
 
 int main(int argc, char** argv) {
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <robot-hostname>" << std::endl;
+  ExampleArgs args;
+  if (!parseExampleArgs(argc, argv, 0, "", &args)) {
     return -1;
   }
 
   try {
-    franka::Robot robot(argv[1]);
+    franka::Robot robot(args.hostname, args.arm_type, args.realtime_config);
 
     franka::RobotState state = robot.readOnce();
 

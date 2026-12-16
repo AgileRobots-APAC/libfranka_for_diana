@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 # Copyright (c) 2025 Franka Robotics GmbH
+# Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type examples)
 # Use of this source code is governed by the Apache-2.0 license, see LICENSE
 
 import argparse
@@ -8,17 +9,26 @@ import time
 
 import numpy as np
 
-from pylibfranka import ControllerMode, JointPositions, Robot
+from example_common import (
+    MotionGenerator,
+    add_robot_arguments,
+    connect,
+    get_profile,
+    validate_joint_goal,
+)
+
+from pylibdiana import ControllerMode, JointPositions
 
 
 def main():
     # Parse command line arguments
     parser = argparse.ArgumentParser()
-    parser.add_argument("--ip", type=str, default="localhost", help="Robot IP address")
+    add_robot_arguments(parser)
     args = parser.parse_args()
 
     # Connect to robot
-    robot = Robot(args.ip)
+    robot = connect(args)
+    profile = get_profile(args)
 
     try:
         # Set collision behavior
@@ -38,6 +48,22 @@ def main():
         print("WARNING: This example will move the robot!")
         print("Please make sure to have the user stop button at hand!")
         input("Press Enter to continue...")
+
+        # Move to the ready pose of the selected arm type
+        q_goal = list(profile.q_ready)
+        validate_joint_goal(q_goal)
+        motion_generator = MotionGenerator(speed_factor=0.5, q_goal=q_goal)
+
+        position_control = robot.start_joint_position_control(ControllerMode.JointImpedance)
+        while True:
+            state, duration = position_control.readOnce()
+            joint_positions = motion_generator(state, duration.to_sec())
+            position_control.writeOnce(joint_positions)
+            if joint_positions.motion_finished:
+                robot.stop()
+                break
+
+        print("Finished moving to initial joint configuration.")
 
         # Start joint position control with external control loop
         active_control = robot.start_joint_position_control(ControllerMode.CartesianImpedance)
@@ -66,8 +92,8 @@ def main():
                 initial_position[0],
                 initial_position[1],
                 initial_position[2],
-                initial_position[3] + delta_angle,
-                initial_position[4] + delta_angle,
+                initial_position[3] + delta_angle * profile.joint_position_q4_scale,
+                initial_position[4] + delta_angle * profile.joint_position_q5_scale,
                 initial_position[5],
                 initial_position[6] + delta_angle,
             ]

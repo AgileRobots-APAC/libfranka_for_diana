@@ -1,14 +1,14 @@
 Exceptions
 ==========
 
-.. currentmodule:: pylibfranka
+.. currentmodule:: pylibdiana
 
-Exception hierarchy for error handling in pylibfranka.
+Exception hierarchy for error handling in pylibdiana.
 
 Exception Hierarchy
 -------------------
 
-All pylibfranka exceptions inherit from :class:`FrankaException`:
+All pylibdiana exceptions inherit from :class:`FrankaException`:
 
 .. code-block:: text
 
@@ -30,19 +30,19 @@ FrankaException
 
 Base exception for all Franka-related errors.
 
-All exceptions in pylibfranka inherit from this base class, allowing you to catch all library-specific exceptions with a single except clause.
+All exceptions in pylibdiana inherit from this base class, allowing you to catch all library-specific exceptions with a single except clause.
 
 **Example:**
 
 .. code-block:: python
 
-    import pylibfranka
+    import pylibdiana
 
     try:
-        robot = pylibfranka.Robot("172.16.0.2")
+        robot = pylibdiana.Robot("172.16.0.2")
         control = robot.start_torque_control()
         # ... control code ...
-    except pylibfranka.FrankaException as e:
+    except pylibdiana.FrankaException as e:
         print(f"Franka error occurred: {e}")
 
 CommandException
@@ -79,13 +79,13 @@ This exception is raised when:
 
 .. code-block:: python
 
-    import pylibfranka
+    import pylibdiana
 
-    robot = pylibfranka.Robot("172.16.0.2")
+    robot = pylibdiana.Robot("172.16.0.2")
     
     try:
         state = robot.read_once()
-    except pylibfranka.NetworkException as e:
+    except pylibdiana.NetworkException as e:
         print(f"Lost connection: {e}")
         # Attempt reconnection...
 

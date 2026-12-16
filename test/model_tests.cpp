@@ -1,4 +1,5 @@
 // Copyright (c) 2024 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <fstream>
 #include <memory>
@@ -81,12 +82,12 @@ struct Model : public ::testing::Test {
   Model() {}
 
   RobotMockServer server{};
-  franka::Robot robot{"127.0.0.1", franka::RealtimeConfig::kIgnore};
+  franka::Robot robot{"127.0.0.1", franka::ArmType::kDiana7, franka::RealtimeConfig::kIgnore};
 };
 
 TEST(CorrectModel, CanHandleNoModel) {
   RobotMockServer server;
-  franka::Robot robot("127.0.0.1", franka::RealtimeConfig::kIgnore);
+  franka::Robot robot("127.0.0.1", franka::ArmType::kDiana7, franka::RealtimeConfig::kIgnore);
 
   // Find and load a valid URDF from the test directory
   std::string urdf_path = franka_test_utils::getUrdfPath(__FILE__);

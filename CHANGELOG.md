@@ -1,6 +1,87 @@
 # CHANGELOG
 
-All notable changes to libfranka and pylibfranka will be documented in this file.
+The project is called libfranka_for_diana; the library it builds is called libdiana.
+libdiana is a fork of [libfranka](https://github.com/frankarobotics/libfranka) 0.18.2 (Franka
+Robotics GmbH) for Agile Robots Diana arms. All notable changes to libdiana and
+pylibfranka will be documented in this file; the history of the original libfranka project is
+kept at the end of this file.
+
+## [1.0.0]
+Based on upstream libfranka 0.18.2 (commit `b9091305`), licensed under the Apache License 2.0.
+This section states the changes made to the original software (Apache-2.0, section 4(b)).
+
+### libdiana - C++
+#### Changed
+- **The arm type is selected at runtime.** `franka::Robot` now requires a `franka::ArmType`
+  (`kDiana3`, `kDiana7`, `kDiana7G2`) in its constructor. The old constructor without it was
+  removed on purpose so the limits of a wrong arm can never be applied by accident. Robots of
+  different arm types can be used in one process.
+- `include/franka/rate_limiting.h`: the compile-time Franka (FR3) limit constants and the
+  deprecated FR3 joint-velocity helpers were removed; only the arm-independent constants and the
+  `limitRate` functions remain.
+- `JointVelocityLimitsConfig` takes the per-arm velocity limit tolerance.
+- `libfranka-common` is vendored in `common/` (was a git submodule) at `d96c221`.
+- **Renamed so it does not conflict with libfranka.** Library `libdiana.so` (was `libfranka.so`),
+  CMake package `Diana` / target `Diana::Diana` (was `Franka::Franka`), Debian package `libdiana`.
+  Headers are installed to `include/libdiana/` (the CMake target adds the path), so `#include
+  <franka/...>` and the `franka::` namespace are unchanged in application code. Version 1.0.0,
+  vendor Agile Robots SE; the SOVERSION is `1.0`.
+- **Project name.** The CMake project is called `libfranka_for_diana` (was `libfranka`); the library
+  it builds keeps the name `libdiana`. The Debian/TGZ package files are named `libdiana_<version>_<arch>`,
+  e.g. `libdiana_1.0.0_amd64.deb` (the package version has no leading `v`, which dpkg would reject).
+
+#### Added
+- `include/franka/robot_limits.h`: `ArmType`, `RateLimits` and the per-arm limit tables.
+- **Arm type check.** When a `Robot` is created with a Diana arm type, it is compared with the robot
+  type reported by the controller (the `name` of the `<robot>` element of the URDF returned by
+  `getRobotModel()`, e.g. `diana7g2`). A mismatch, or a URDF without a robot name, throws the new
+  `ArmTypeMismatchException`. The comparison ignores case and surrounding whitespace; the check cannot be skipped.
+- `RobotControl::rateLimits()`, used by the control loop instead of global constants.
+- `pylibdiana` exports `ArmTypeMismatchException`.
+- Unit tests for the per-arm limits (`test/robot_limits_tests.cpp`).
+
+#### CI and tooling
+- New `.github/workflows/ci.yml`: build and run the `Default` tests.
+- `libfranka-build.yml` no longer checks out submodules, runs only manually and no longer creates a GitHub release (it uploads the `.deb` as a workflow artifact); `doxygen.yml` and `pylibfranka-docs.yml` are
+  manual only (the Doxygen redirect points to this repository's GitHub Pages).
+- `.ci/Dockerfile.focal`: downloads the Boost 1.77.0 tarball (SHA256 checked) instead of cloning all
+  of Boost, builds only the compiled libraries pinocchio needs, and uses parallel jobs.
+- The devcontainer disables VS Code's automatic port forwarding.
+- `.ci/Dockerfile.focal` stores the GoogleTest v1.15.2 source (SHA256 checked) in the image;
+  `cmake/SetupGoogleTest.cmake` uses it through the `FETCHCONTENT_SOURCE_DIR_GTEST` environment
+  variable, so configuring no longer clones GoogleTest from GitHub. The image also contains numpy, so
+  `python3 -m pip install . --no-build-isolation` builds pylibdiana without downloading anything.
+
+#### Examples
+- The quick-start example `docs/assets/example_main.cpp` passes an `ArmType`.
+- Removed the `grasp_object` and `vacuum_object` examples (Franka gripper / vacuum gripper; not
+  available on Diana arms), and the Python example `move_gripper.py` for the same reason.
+- `async_position_control` moves to the ready pose first, after a confirmation.
+- Python motion examples all move to the ready pose first; `joint_position_example.py` uses per-arm
+  joint 4 / joint 5 offsets (Diana3: joint 4 towards 0 deg, away from the 175 deg limit).
+- `motion_with_control_external_control_loop`: joint 4 motion direction is per arm.
+- Python examples aligned with C++: `cartesian_pose_example.py` runs 10 s and uses speed factor 0.5 for
+  the ready pose; `cartesian_velocity_example.py` has the C++ z direction and uses the joint impedance
+  controller.
+- C++ examples take `<arm-type> <robot-hostname>`; all arm specific poses and gains are in
+  `ArmProfile`. Franka style goals (negative joint 4) are refused.
+- The examples use slower default accelerations than upstream.
+- The examples enforce real-time by default; the optional `--ignore-realtime` flag (C++ and Python
+  examples) disables the real-time kernel check, e.g. on a machine without a real-time kernel.
+- The examples are installed to `<prefix>/bin/libdiana-examples/` (was `<prefix>/bin/`), so they do not overwrite the examples of an installed libfranka.
+
+### pylibdiana - Python
+#### Changed
+- Distribution and import name are `pylibdiana` (were `pylibfranka`); the source directory is still `pylibfranka/`.
+- `Robot(ip, arm_type, realtime_config)`; `ArmType` enum added.
+- Examples take `--arm` and use the arm specific `ArmProfile`.
+
+---
+
+# Upstream libfranka history
+
+Everything below is the unmodified changelog of the upstream libfranka project (Franka Robotics
+GmbH). The system version requirements mentioned there refer to Franka robots.
 
 ## [0.18.2]
 Requires Franka Research 3 System Version >= 5.9.0

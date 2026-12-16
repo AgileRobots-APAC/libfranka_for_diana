@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-robot-model rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #pragma once
 
@@ -33,14 +34,17 @@ class Robot::Impl : public RobotControl {
    *
    * @param network the network connection to the robot
    * @param log_size the size of the log
+   * @param arm_type the arm type of the connected robot, selects the rate limits
    * @param realtime_config the realtime configuration
    */
   explicit Impl(std::unique_ptr<Network> network,
                 size_t log_size,
+                ArmType arm_type,
                 RealtimeConfig realtime_config = RealtimeConfig::kEnforce);
 
   // Inherited via RobotControl
   auto realtimeConfig() const noexcept -> RealtimeConfig override;
+  auto rateLimits() const -> const RateLimits& override;
 
   auto getUpperJointVelocityLimits(
       const std::array<double, RobotControl::kNumJoints>& joint_positions) const
@@ -321,7 +325,9 @@ class Robot::Impl : public RobotControl {
   RobotStateLogger logger_;  // NOLINT(readability-identifier-naming)
 
   const RealtimeConfig realtime_config_;  // NOLINT(readability-identifier-naming)
-  uint16_t ri_version_;                   // NOLINT(readability-identifier-naming)
+  const ArmType arm_type_;                // NOLINT(readability-identifier-naming)
+  const RateLimits& rate_limits_;  // NOLINT(readability-identifier-naming)
+  uint16_t ri_version_;            // NOLINT(readability-identifier-naming)
 
   research_interface::robot::RobotMode robot_mode_ =  // NOLINT(readability-identifier-naming)
       research_interface::robot::RobotMode::kOther;

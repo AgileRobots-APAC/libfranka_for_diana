@@ -1,9 +1,12 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type examples)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <iostream>
 
 #include <franka/exception.h>
 #include <franka/robot.h>
+
+#include "examples_common.h"
 
 /**
  * @example echo_robot_state.cpp
@@ -11,13 +14,13 @@
  */
 
 int main(int argc, char** argv) {
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <robot-hostname>" << std::endl;
+  ExampleArgs args;
+  if (!parseExampleArgs(argc, argv, 0, "", &args)) {
     return -1;
   }
 
   try {
-    franka::Robot robot(argv[1]);
+    franka::Robot robot(args.hostname, args.arm_type, args.realtime_config);
 
     size_t count = 0;
     robot.read([&count](const franka::RobotState& robot_state) {

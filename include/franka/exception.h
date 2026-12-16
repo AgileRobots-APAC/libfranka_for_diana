@@ -29,6 +29,14 @@ struct ModelException : public Exception {
 };
 
 /**
+ * ArmTypeMismatchException is thrown if the ArmType a Robot was created with does not match the
+ * robot type reported by the connected robot (the name of the `<robot>` element of its URDF).
+ */
+struct ArmTypeMismatchException : public Exception {
+  using Exception::Exception;
+};
+
+/**
  * NetworkException is thrown if a connection to the robot cannot be established, or when a timeout
  * occurs.
  */

@@ -1,10 +1,10 @@
-pylibfranka Documentation
+pylibdiana Documentation
 ==========================
 
 Overview
 --------
 
-**pylibfranka** is a Python library that provides high-level access to Franka Robotics robots,
+**pylibdiana** is a Python library that provides high-level access to Franka Robotics robots,
 enabling real-time control with torque, position, and velocity commands.
 
 Key Features

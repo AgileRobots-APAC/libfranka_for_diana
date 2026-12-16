@@ -1,9 +1,9 @@
 Class Hierarchy
 ===============
 
-.. currentmodule:: pylibfranka
+.. currentmodule:: pylibdiana
 
-This page shows the class hierarchy for all classes in pylibfranka.
+This page shows the class hierarchy for all classes in pylibdiana.
 
 Exception Hierarchy
 -------------------

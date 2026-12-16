@@ -1,9 +1,7 @@
-name: Generate Sphinx Documentation for pylibfranka
+name: Generate Sphinx Documentation for pylibdiana
 
 on:
-  push:
-    tags:
-      - '*'
+  workflow_dispatch:
 
 jobs:
   sphinx-docs:
@@ -13,7 +11,6 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
       with:
-        submodules: 'recursive'
         fetch-depth: 0  # Fetch all history including tags for version detection
 
     - name: Build Docker Image
@@ -55,7 +52,7 @@ jobs:
           pip3 install -r requirements.txt --user
 
           # Get version from installed package (synced from CMakeLists.txt)
-          VERSION=$(python3 -c "import pylibfranka; print(pylibfranka.__version__)")
+          VERSION=$(python3 -c "import pylibdiana; print(pylibdiana.__version__)")
           echo "Building documentation for version: $VERSION"
 
           # Build documentation

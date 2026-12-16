@@ -1,7 +1,7 @@
 Robot
 =====
 
-.. currentmodule:: pylibfranka
+.. currentmodule:: pylibdiana
 
 The :class:`Robot` class maintains a network connection to the robot, provides the current robot state, gives access to the model library and allows to control the robot.
 
@@ -32,15 +32,15 @@ Constructor
 
    .. code-block:: python
 
-       import pylibfranka
+       import pylibdiana
 
        # Connect with real-time enforcement
-       robot = pylibfranka.Robot("172.16.0.2")
+       robot = pylibdiana.Robot("172.16.0.2")
 
        # Connect without real-time enforcement (for testing)
-       robot_test = pylibfranka.Robot(
+       robot_test = pylibdiana.Robot(
            "172.16.0.2",
-           pylibfranka.RealtimeConfig.kIgnore
+           pylibdiana.RealtimeConfig.kIgnore
        )
 
 Control Methods
@@ -64,7 +64,7 @@ start_torque_control
 
    .. code-block:: python
 
-       robot = pylibfranka.Robot("172.16.0.2")
+       robot = pylibdiana.Robot("172.16.0.2")
 
        # Start torque control mode (gravity is automatically compensated)
        control = robot.start_torque_control()
@@ -74,7 +74,7 @@ start_torque_control
            state, duration = control.readOnce()
 
            # Send zero torque for compliant mode
-           tau = pylibfranka.Torques([0, 0, 0, 0, 0, 0, 0])
+           tau = pylibdiana.Torques([0, 0, 0, 0, 0, 0, 0])
 
            # Send torque command
            control.writeOnce(tau)

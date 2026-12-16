@@ -31,13 +31,13 @@ if new_paths:
 sys.path.insert(0, os.path.abspath('..'))
 
 # -- Project information -----------------------------------------------------
-project = 'pylibfranka'
+project = 'pylibdiana'
 copyright = '2025, Franka Robotics GmbH'
 author = 'Franka Robotics GmbH'
 
 # Get version from _version.py
-import pylibfranka
-version = pylibfranka.__version__
+import pylibdiana
+version = pylibdiana.__version__
 
 # -- General configuration ---------------------------------------------------
 extensions = [
@@ -60,7 +60,7 @@ html_static_path = []
 
 html_theme_options = {
     "logo": {
-        "text": f"pylibfranka v{version}",
+        "text": f"pylibdiana v{version}",
     },
     "github_url": "https://github.com/frankarobotics/libfranka",
     "navbar_end": ["navbar-icon-links", "search-field"],
@@ -76,7 +76,7 @@ html_context = {
 }
 
 # Add version to HTML title
-html_title = f"pylibfranka {version} documentation"
+html_title = f"pylibdiana {version} documentation"
 
 # -- Extension configuration -------------------------------------------------
 

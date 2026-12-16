@@ -28,6 +28,11 @@ struct GripperTypes {
   static constexpr uint16_t kCommandPort = research_interface::gripper::kCommandPort;
 };
 
+// The robot type the mock robot reports in its URDF (name of the <robot> element). Default:
+// "diana7".
+void setMockRobotType(const std::string& robot_type);
+std::string getMockRobotType();
+
 struct VacuumGripperTypes {
   using Connect = research_interface::vacuum_gripper::Connect;
   using State = research_interface::vacuum_gripper::VacuumGripperState;

@@ -1,10 +1,15 @@
+# Copyright (c) 2026 Agile Robots SE (modifications: libdiana packaging)
+# Based on libfranka 0.18.2, Copyright (c) 2023 Franka Robotics GmbH, Apache-2.0.
 cmake_minimum_required(VERSION 3.11)
 
 list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
 
-set(libfranka_VERSION 0.18.2)
+# Version of libdiana. Based on upstream libfranka 0.18.2.
+set(libfranka_VERSION 1.0.0)
 
-project(libfranka
+# The project is called libfranka_for_diana; the library it builds is still libdiana (libdiana.so,
+# CMake package Diana, Debian package libdiana).
+project(libfranka_for_diana
   VERSION ${libfranka_VERSION}
   LANGUAGES CXX
 )
@@ -114,13 +119,14 @@ add_library(franka SHARED
   src/logging/robot_state_log.cpp
   src/logging/robot_state_logger.cpp
 )
-add_library(Franka::Franka ALIAS franka)
+add_library(Diana::Diana ALIAS franka)
 
 set_target_properties(franka PROPERTIES
   WINDOWS_EXPORT_ALL_SYMBOLS ON
   VERSION ${libfranka_VERSION}
-  SOVERSION ${libfranka_VERSION_MAJOR}.${libfranka_VERSION_MINOR} # Use minor version while we're at 0.x
-  EXPORT_NAME Franka
+  SOVERSION ${PROJECT_VERSION_MAJOR}.${PROJECT_VERSION_MINOR} # Use minor version while we are at 1.0.x
+  EXPORT_NAME Diana
+  OUTPUT_NAME diana
 )
 target_compile_features(franka INTERFACE
   cxx_attribute_deprecated
@@ -140,7 +146,7 @@ endif()
 
 target_include_directories(franka PUBLIC
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include>
+  $<INSTALL_INTERFACE:include/libdiana>
 )
 
 target_link_libraries(franka PRIVATE
@@ -164,46 +170,46 @@ endif()
 
 ## Installation
 include(GNUInstallDirs)
-set(INSTALL_CMAKE_CONFIG_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/Franka)
+set(INSTALL_CMAKE_CONFIG_DIR ${CMAKE_INSTALL_LIBDIR}/cmake/Diana)
 
 install(TARGETS franka libfranka-common
-  EXPORT FrankaTargets
+  EXPORT DianaTargets
   LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
   RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
   ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
 )
-install(DIRECTORY include/ common/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}
+install(DIRECTORY include/ common/include/ DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/libdiana
   USE_SOURCE_PERMISSIONS
 )
 
-export(EXPORT FrankaTargets
-  NAMESPACE Franka::
-  FILE ${CMAKE_CURRENT_BINARY_DIR}/FrankaTargets.cmake
+export(EXPORT DianaTargets
+  NAMESPACE Diana::
+  FILE ${CMAKE_CURRENT_BINARY_DIR}/DianaTargets.cmake
 )
 
 include(CMakePackageConfigHelpers)
-write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/FrankaConfigVersion.cmake
+write_basic_package_version_file(${CMAKE_CURRENT_BINARY_DIR}/DianaConfigVersion.cmake
   COMPATIBILITY SameMajorVersion
 )
 configure_package_config_file(cmake/FrankaConfig.cmake.in
-  ${CMAKE_CURRENT_BINARY_DIR}/FrankaConfig.cmake
+  ${CMAKE_CURRENT_BINARY_DIR}/DianaConfig.cmake
   INSTALL_DESTINATION ${INSTALL_CMAKE_CONFIG_DIR}
 )
 
 install(FILES
-  ${CMAKE_CURRENT_BINARY_DIR}/FrankaConfig.cmake
-  ${CMAKE_CURRENT_BINARY_DIR}/FrankaConfigVersion.cmake
+  ${CMAKE_CURRENT_BINARY_DIR}/DianaConfig.cmake
+  ${CMAKE_CURRENT_BINARY_DIR}/DianaConfigVersion.cmake
   DESTINATION ${INSTALL_CMAKE_CONFIG_DIR}
 )
-install(EXPORT FrankaTargets
-  NAMESPACE Franka::
+install(EXPORT DianaTargets
+  NAMESPACE Diana::
   DESTINATION ${INSTALL_CMAKE_CONFIG_DIR}
 )
 
 ## Subprojects
 
-# Ignore find_package(Franka) in subprojects.
-set(FRANKA_IS_FOUND TRUE)
+# Ignore find_package(Diana) in subprojects.
+set(DIANA_IS_FOUND TRUE)
 
 option(BUILD_TESTS "Build tests" ON)
 if(BUILD_TESTS)
@@ -217,22 +223,25 @@ if(BUILD_EXAMPLES)
 endif()
 
 ## Packaging
-include(SetVersionFromGit)
-set_version_from_git(PACKAGE_VERSION PACKAGE_TAG)
+set(PACKAGE_VERSION ${libfranka_VERSION})
+# Debian versions must start with a digit, so the package version has no leading "v".
+set(PACKAGE_TAG ${libfranka_VERSION})
 execute_process(COMMAND dpkg --print-architecture OUTPUT_VARIABLE PACKAGE_ARCH OUTPUT_STRIP_TRAILING_WHITESPACE)
 
-set(CPACK_PACKAGE_VENDOR "Franka Robotics GmbH")
+set(CPACK_PACKAGE_VENDOR "Agile Robots SE")
+set(CPACK_PACKAGE_NAME "libdiana")
+set(CPACK_PACKAGE_DESCRIPTION_SUMMARY "libdiana: C++ library for Agile Robots Diana arms (fork of libfranka 0.18.2)")
 set(CPACK_GENERATOR "DEB;TGZ")
 set(CPACK_PACKAGE_VERSION ${libfranka_VERSION})
-set(CPACK_PACKAGE_FILE_NAME ${PROJECT_NAME}_${PACKAGE_TAG}_${PACKAGE_ARCH})
+set(CPACK_PACKAGE_FILE_NAME ${CPACK_PACKAGE_NAME}_${PACKAGE_TAG}_${PACKAGE_ARCH})
 set(CPACK_PACKAGE_VERSION ${PACKAGE_TAG})
 set(CPACK_PACKAGE_ARCHITECTURE ${PACKAGE_ARCH})
 set(CPACK_SYSTEM_NAME ${CMAKE_HOST_SYSTEM_PROCESSOR})
 
 # Debian versions require a dash
-set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Franka Robotics GmbH")
+set(CPACK_DEBIAN_PACKAGE_MAINTAINER "Agile Robots SE")
 set(CPACK_DEBIAN_PACKAGE_DEPENDS "libpoco-dev, libfmt-dev, libeigen3-dev")
-set(CPACK_DEBIAN_PACKAGE_CONFLICTS "ros-kinetic-libfranka, ros-melodic-libfranka, ros-noetic-libfranka, ros-foxy-libfranka, ros-humble-libfranka, ros-jazzy-libfranka")
+set(CPACK_DEBIAN_PACKAGE_CONFLICTS "libfranka, ros-kinetic-libfranka, ros-melodic-libfranka, ros-noetic-libfranka, ros-foxy-libfranka, ros-humble-libfranka, ros-jazzy-libfranka")
 include(CPack)
 
 ## Tools

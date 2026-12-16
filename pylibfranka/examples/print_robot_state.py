@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 
 # Copyright (c) 2025 Franka Robotics GmbH
+# Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type examples)
 # Use of this source code is governed by the Apache-2.0 license, see LICENSE
 
 import argparse
@@ -8,7 +9,7 @@ import time
 
 import numpy as np
 
-from pylibfranka import Robot
+from example_common import add_robot_arguments, connect
 
 
 def print_robot_state(state):
@@ -57,7 +58,7 @@ def print_robot_state(state):
 def main():
     # Parse command line arguments
     parser = argparse.ArgumentParser(description="Print Franka robot state")
-    parser.add_argument("--ip", type=str, default="localhost", help="Robot IP address")
+    add_robot_arguments(parser)
     parser.add_argument(
         "--rate", type=float, default=0.5, help="Rate at which to print state (in Hz)"
     )
@@ -68,7 +69,7 @@ def main():
 
     # Connect to robot
     print(f"Connecting to robot at {args.ip}...")
-    robot = Robot(args.ip)
+    robot = connect(args)
 
     try:
         # Set collision behavior (using default values from active_control_example.py)

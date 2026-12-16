@@ -1,21 +1,21 @@
 Module Reference
 ================
 
-.. currentmodule:: pylibfranka
+.. currentmodule:: pylibdiana
 
-This page provides an overview of the module structure in pylibfranka.
+This page provides an overview of the module structure in pylibdiana.
 
 Main Module
 -----------
 
-All classes and types are available directly from the top-level :mod:`pylibfranka` module:
+All classes and types are available directly from the top-level :mod:`pylibdiana` module:
 
 .. code-block:: python
 
-    import pylibfranka
+    import pylibdiana
     
-    robot = pylibfranka.Robot("172.16.0.2")
-    gripper = pylibfranka.Gripper("172.16.0.2")
+    robot = pylibdiana.Robot("172.16.0.2", pylibdiana.ArmType.kDiana7)
+    gripper = pylibdiana.Gripper("172.16.0.2")
 
 Module Contents
 ~~~~~~~~~~~~~~~

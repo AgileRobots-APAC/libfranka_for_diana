@@ -69,12 +69,18 @@ RUN apt-get update && \
 
 # Add the necessary 3rd party dependencies for the robot-service
 # Note: the order is important, change at your own risk.
-RUN git clone --recursive --branch boost-1.77.0 https://github.com/boostorg/boost.git \
-    && cd boost \
-    && ./bootstrap.sh --prefix=/usr \
-    && ./b2 install \
-    && cd ../.. \
-    && rm -rf boost
+# Boost: download the release tarball (one file instead of ~170 git submodules), check its SHA256
+# (published at https://www.boost.org/users/history/version_1_77_0.html) and build only the compiled
+# libraries that pinocchio needs (all headers are installed anyway). If pinocchio's CMake later
+# complains about a missing Boost component, add it to the --with-libraries list below.
+RUN wget -q https://archives.boost.io/release/1.77.0/source/boost_1_77_0.tar.bz2 \
+    && echo "fc9f85fc030e233142908241af7a846e60630aa7388de9a5fafb1f3a26840854  boost_1_77_0.tar.bz2" | sha256sum -c - \
+    && tar xjf boost_1_77_0.tar.bz2 \
+    && cd boost_1_77_0 \
+    && ./bootstrap.sh --prefix=/usr --with-libraries=filesystem,serialization,system,atomic \
+    && ./b2 install -j$(nproc) \
+    && cd .. \
+    && rm -rf boost_1_77_0 boost_1_77_0.tar.bz2
 
 RUN git clone --branch 10.0.0 https://github.com/leethomason/tinyxml2.git \
     && cd tinyxml2 \
@@ -129,7 +135,19 @@ RUN git clone --recursive --branch v3.4.0 https://github.com/stack-of-tasks/pino
     && cd ../.. \
     && rm -rf pinocchio
 
-# Install Python wheel building tools
+# GoogleTest: the tests need it, and cmake/SetupGoogleTest.cmake would otherwise clone it from GitHub
+# at every fresh configure. Keep the source in the image and point FetchContent to it (the CMake file
+# reads the FETCHCONTENT_SOURCE_DIR_GTEST environment variable). Same version as upstream (v1.15.2).
+RUN wget -q -O /tmp/googletest.tar.gz https://github.com/google/googletest/archive/refs/tags/v1.15.2.tar.gz \
+    && echo "7b42b4d6ed48810c5362c265a17faebe90dc2373c885e5216439d37927f02926  /tmp/googletest.tar.gz" | sha256sum -c - \
+    && tar xzf /tmp/googletest.tar.gz -C /opt \
+    && rm /tmp/googletest.tar.gz
+ENV FETCHCONTENT_SOURCE_DIR_GTEST=/opt/googletest-1.15.2
+
+# Install Python wheel building tools. They also make an offline Python build possible:
+#   python3 -m pip install . --no-build-isolation
+# needs setuptools, wheel, pybind11 and numpy (pylibdiana requires numpy>=1.19, newer than the
+# apt python3-numpy of Ubuntu 20.04) and uses the cmake of the image.
 RUN python3 -m pip install --upgrade pip setuptools wheel && \
     python3 -m pip install \
     auditwheel \
@@ -138,6 +156,7 @@ RUN python3 -m pip install --upgrade pip setuptools wheel && \
     twine \
     patchelf \
     flake8 \
-    pybind11
+    pybind11 \
+    numpy
 
 USER $USERNAME

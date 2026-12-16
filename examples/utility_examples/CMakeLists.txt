@@ -8,9 +8,9 @@ foreach(example ${EXAMPLES})
     $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
     $<INSTALL_INTERFACE:include>
   )
-  target_link_libraries(${example} Franka::Franka examples_common fmt::fmt)
+  target_link_libraries(${example} Diana::Diana examples_common fmt::fmt)
   
   install(TARGETS ${example}
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
+    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}/libdiana-examples
   )
 endforeach()

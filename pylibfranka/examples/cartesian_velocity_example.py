@@ -1,24 +1,33 @@
 #!/usr/bin/env python3
 
 # Copyright (c) 2025 Franka Robotics GmbH
+# Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type examples)
 # Use of this source code is governed by the Apache-2.0 license, see LICENSE
 
 import argparse
 
 import numpy as np
-from example_common import MotionGenerator, setDefaultBehaviour
+from example_common import (
+    MotionGenerator,
+    add_robot_arguments,
+    connect,
+    get_profile,
+    setDefaultBehaviour,
+    validate_joint_goal,
+)
 
-from pylibfranka import CartesianVelocities, ControllerMode, Robot
+from pylibdiana import CartesianVelocities, ControllerMode
 
 
 def main():
     # Parse command line arguments
     parser = argparse.ArgumentParser()
-    parser.add_argument("--ip", type=str, default="localhost", help="Robot IP address")
+    add_robot_arguments(parser)
     args = parser.parse_args()
 
     # Connect to robot
-    robot = Robot(args.ip)
+    robot = connect(args)
+    profile = get_profile(args)
     robot.automatic_error_recovery()
 
     print("WARNING: This example will move the robot!")
@@ -26,16 +35,17 @@ def main():
     input("Press Enter to continue...")
 
     try:
-        setDefaultBehaviour(robot)
+        setDefaultBehaviour(robot, profile)
 
         # First move the robot to a suitable joint configuration
-        q_goal = [0.0, np.pi / 4, 0.0, -3 * np.pi / 4, 0.0, np.pi / 2, np.pi / 4]
+        q_goal = list(profile.q_ready)
+        validate_joint_goal(q_goal)
 
         # Create motion generator
         motion_generator = MotionGenerator(speed_factor=0.5, q_goal=q_goal)
         # First move the robot to a suitable joint configuration
 
-        control = robot.start_joint_position_control(ControllerMode.CartesianImpedance)
+        control = robot.start_joint_position_control(ControllerMode.JointImpedance)
         while True:
             state, duration = control.readOnce()  # Properly unpack the tuple
             joint_positions = motion_generator(state, duration.to_sec())
@@ -52,7 +62,7 @@ def main():
 
     # Set additional parameters always before the control loop, NEVER in the control loop!
     # Set the joint impedance.
-    robot.set_joint_impedance([3000.0, 3000.0, 3000.0, 2500.0, 2500.0, 2000.0, 2000.0])  # Nm/rad
+    robot.set_joint_impedance(list(profile.joint_impedance))  # Nm/rad
 
     try:
         # Set collision behavior
@@ -69,7 +79,7 @@ def main():
         )
 
         # Start joint velocity control with external control loop
-        active_control = robot.start_cartesian_velocity_control(ControllerMode.CartesianImpedance)
+        active_control = robot.start_cartesian_velocity_control(ControllerMode.JointImpedance)
 
         time_max = 4.0
         v_max = 0.1
@@ -92,7 +102,7 @@ def main():
             v = cycle * v_max / 2.0 * (1.0 - np.cos(2.0 * np.pi / time_max * time_elapsed))
 
             v_x = np.cos(angle) * v
-            v_z = np.sin(angle) * v
+            v_z = -np.sin(angle) * v
 
             # Update joint positions
             velocities = [

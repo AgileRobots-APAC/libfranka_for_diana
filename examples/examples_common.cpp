@@ -1,22 +1,165 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type example profiles)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include "examples_common.h"
 
 #include <algorithm>
 #include <array>
 #include <cmath>
+#include <iostream>
+#include <stdexcept>
 
 #include <franka/exception.h>
 #include <franka/robot.h>
 
-void setDefaultBehavior(franka::Robot& robot) {
+namespace {
+
+// Pi, used to write the joint angles of the profiles below in radians (e.g. kPi / 4 = 45 degrees).
+// M_PI is not used because it is a POSIX extension, not part of standard C++.
+constexpr double kPi = 3.14159265358979323846;
+
+constexpr ArmProfile kDiana3Profile{franka::ArmType::kDiana3,
+                                    "diana3",
+                                    {0, -kPi / 4, 0, 3 * kPi / 4, 0, kPi / 2, kPi / 4},
+                                    {0, -kPi / 4, 0, kPi / 2, 0, kPi / 2, kPi / 4},
+                                    {600, 600, 400, 100, 100, 100, 100},
+                                    {600, 600, 600, 200, 200, 200},
+                                    {600.0, 600.0, 400.0, 100.0, 100.0, 100.0, 100.0},
+                                    {20.0, 20.0, 10.0, 10.0, 5.0, 5.0, 5.0},
+                                    0.2,
+                                    0.5,
+                                    kPi / 16.0,
+                                    {0.0, 0.0, 0.0, -1.0, 1.0, 1.0, 1.0},
+                                    -1.0,
+                                    1.0,
+                                    -0.5,
+                                    1.0,
+                                    300.0,
+                                    20.0,
+                                    20.0};
+
+// Joint 6 of the Diana7 points to the opposite direction than on the Diana3 / Diana7G2.
+constexpr ArmProfile kDiana7Profile{franka::ArmType::kDiana7,
+                                    "diana7",
+                                    {0, -kPi / 4, 0, 3 * kPi / 4, 0, -kPi / 2, kPi / 4},
+                                    {0, -kPi / 4, 0, kPi / 2, 0, -kPi / 2, kPi / 4},
+                                    {2000, 2000, 2000, 1000, 700, 700, 700},
+                                    {6000, 6000, 6000, 1000, 1000, 1000},
+                                    {600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0},
+                                    {50.0, 50.0, 50.0, 50.0, 30.0, 25.0, 15.0},
+                                    1.0,
+                                    2.0,
+                                    kPi / 16.0,
+                                    {0.0, 0.0, 0.0, -0.5, 1.0, 1.0, 1.0},
+                                    -0.5,
+                                    1.0,
+                                    -0.5,
+                                    0.5,
+                                    150.0,
+                                    10.0,
+                                    30.0};
+
+constexpr ArmProfile kDiana7G2Profile{franka::ArmType::kDiana7G2,
+                                      "diana7g2",
+                                      {0, -kPi / 4, 0, 3 * kPi / 4, 0, kPi / 2, kPi / 4},
+                                      {0, -kPi / 4, 0, kPi / 2, 0, kPi / 2, kPi / 4},
+                                      {2000, 2000, 2000, 1000, 700, 700, 700},
+                                      {6000, 6000, 6000, 1000, 1000, 1000},
+                                      {600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0},
+                                      {50.0, 50.0, 50.0, 50.0, 30.0, 25.0, 15.0},
+                                      1.0,
+                                      2.0,
+                                      kPi / 20.0,
+                                      {0.0, 0.0, 0.0, -0.5, 1.0, 1.0, 1.0},
+                                      -0.5,
+                                      1.0,
+                                      -0.5,
+                                      0.5,
+                                      150.0,
+                                      10.0,
+                                      30.0};
+
+// Guard against Franka style poses sneaking into a profile: on a Diana, joint 4 is positive in the
+// ready poses (the Franka ready pose has q4 = -3 * pi / 4).
+static_assert(kDiana3Profile.q_ready[3] > 0 && kDiana3Profile.q_ready_motion_with_control[3] > 0,
+              "Diana joint 4 direction is opposite to Franka");
+static_assert(kDiana7Profile.q_ready[3] > 0 && kDiana7Profile.q_ready_motion_with_control[3] > 0,
+              "Diana joint 4 direction is opposite to Franka");
+static_assert(kDiana7G2Profile.q_ready[3] > 0 &&
+                  kDiana7G2Profile.q_ready_motion_with_control[3] > 0,
+              "Diana joint 4 direction is opposite to Franka");
+
+}  // namespace
+
+const ArmProfile& armProfile(franka::ArmType arm_type) {
+  switch (arm_type) {
+    case franka::ArmType::kDiana3:
+      return kDiana3Profile;
+    case franka::ArmType::kDiana7:
+      return kDiana7Profile;
+    case franka::ArmType::kDiana7G2:
+      return kDiana7G2Profile;
+  }
+  throw std::invalid_argument("Unknown arm type");
+}
+
+bool parseExampleArgs(int argc,
+                      char** argv,
+                      int extra_arguments,
+                      const std::string& extra_usage,
+                      ExampleArgs* args) {
+  const ArmProfile* profiles[] = {&kDiana3Profile, &kDiana7Profile, &kDiana7G2Profile};
+
+  // Remove "--ignore-realtime" from argv, wherever it is.
+  args->realtime_config = franka::RealtimeConfig::kEnforce;
+  int kept = 1;
+  for (int i = 1; i < argc; ++i) {
+    if (std::string(argv[i]) == "--ignore-realtime") {
+      args->realtime_config = franka::RealtimeConfig::kIgnore;
+    } else {
+      argv[kept++] = argv[i];
+    }
+  }
+  argv[kept] = nullptr;  // kept <= argc, and argv[argc] always exists
+  argc = kept;
+
+  if (argc != 3 + extra_arguments) {
+    std::cerr << "Usage: " << argv[0] << " <arm-type> <robot-hostname>"
+              << (extra_usage.empty() ? "" : " ") << extra_usage << " [--ignore-realtime]"
+              << std::endl
+              << "arm-type is one of: diana3, diana7, diana7g2" << std::endl
+              << "Real-time is enforced unless --ignore-realtime is given." << std::endl;
+    return false;
+  }
+  for (const ArmProfile* profile : profiles) {
+    if (std::string(argv[1]) == profile->name) {
+      args->arm_type = profile->arm_type;
+      args->profile = profile;
+      args->hostname = argv[2];
+      return true;
+    }
+  }
+  std::cerr << "Unknown arm type '" << argv[1] << "'. Use one of: diana3, diana7, diana7g2"
+            << std::endl;
+  return false;
+}
+
+void validateJointGoal(const std::array<double, 7>& q_goal) {
+  if (q_goal[3] < 0) {
+    throw std::invalid_argument(
+        "Joint 4 goal is negative. The joint 4 direction of Diana arms is opposite to Franka "
+        "robots; refusing to move to a Franka style pose.");
+  }
+}
+
+void setDefaultBehavior(franka::Robot& robot, const ArmProfile& profile) {
   robot.setCollisionBehavior(
       {{20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0}}, {{20.0, 20.0, 20.0, 20.0, 20.0, 20.0, 20.0}},
       {{10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0}}, {{10.0, 10.0, 10.0, 10.0, 10.0, 10.0, 10.0}},
       {{20.0, 20.0, 20.0, 20.0, 20.0, 20.0}}, {{20.0, 20.0, 20.0, 20.0, 20.0, 20.0}},
       {{10.0, 10.0, 10.0, 10.0, 10.0, 10.0}}, {{10.0, 10.0, 10.0, 10.0, 10.0, 10.0}});
-  robot.setJointImpedance({{3000, 3000, 3000, 2500, 2500, 2000, 2000}});
-  robot.setCartesianImpedance({{3000, 3000, 3000, 300, 300, 300}});
+  robot.setJointImpedance(profile.joint_impedance);
+  robot.setCartesianImpedance(profile.cartesian_impedance);
 }
 
 MotionGenerator::MotionGenerator(double speed_factor, const std::array<double, 7>& q_goal)

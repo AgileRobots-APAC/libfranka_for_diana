@@ -3,16 +3,15 @@
    href="http://download.ros.org/schema/package_format3.xsd"
    schematypens="http://www.w3.org/2001/XMLSchema"?>
 <package format="3">
-  <name>libfranka</name>
-  <version>0.18.2</version>
-  <description>libfranka is a C++ library for Franka Robotics research robots</description>
-  <maintainer email="support@franka.de">Franka Robotics GmbH</maintainer>
+  <name>libdiana</name>
+  <version>1.0.0</version>
+  <description>libdiana is a fork of libfranka 0.18.2, a C++ library for Agile Robots Diana arms</description>
+  <maintainer email="service.apac@agile-robots.com">Agile Robots SE</maintainer>
   <license>Apache 2.0</license>
 
-  <url type="website">http://wiki.ros.org/libfranka</url>
-  <url type="repository">https://github.com/frankarobotics/libfranka</url>
-  <url type="bugtracker">https://github.com/frankarobotics/libfranka/issues</url>
-  <author>Franka Robotics GmbH</author>
+  <url type="website">https://github.com/frankarobotics/libfranka</url>
+  <author>Agile Robots SE</author>
+  <author>Franka Robotics GmbH (upstream libfranka)</author>
 
   <buildtool_depend>cmake</buildtool_depend>
 

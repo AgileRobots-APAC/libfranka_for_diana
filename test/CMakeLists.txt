@@ -1,3 +1,4 @@
+# Copyright (c) 2026 Agile Robots SE (modifications: arm type selection)
 set(CMAKE_WINDOWS_EXPORT_ALL_SYMBOLS ON)
 
 ## Google Test
@@ -39,6 +40,7 @@ add_executable(run_all_tests
   mock_server.cpp
   model_tests.cpp
   rate_limiting_tests.cpp
+  robot_limits_tests.cpp
   robot_command_tests.cpp
   robot_impl_tests.cpp
   robot_model_tests.cpp

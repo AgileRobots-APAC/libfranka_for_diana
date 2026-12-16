@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type rate limits)
 #include <franka/async_control/async_position_control_handler.hpp>
 
 #include "../mock_robot.h"
@@ -34,7 +35,7 @@ class AsyncPositionControlTests : public ::testing::Test {
   std::shared_ptr<RobotImplMock> robot_impl_mock_ = std::make_shared<RobotImplMock>(
       std::move(std::make_unique<Network>("127.0.0.1", robot::kCommandPort)),
       0,
-      RealtimeConfig::kIgnore);
+      franka::ArmType::kDiana7, RealtimeConfig::kIgnore);
   std::shared_ptr<RobotMock> robot_mock_ = std::make_shared<RobotMock>(robot_impl_mock_);
 
   auto startHandler() -> franka::AsyncPositionControlHandler::ConfigurationResult {

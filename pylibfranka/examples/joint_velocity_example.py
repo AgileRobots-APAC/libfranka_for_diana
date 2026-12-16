@@ -1,23 +1,33 @@
 #!/usr/bin/env python3
 
 # Copyright (c) 2025 Franka Robotics GmbH
+# Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type examples)
 # Use of this source code is governed by the Apache-2.0 license, see LICENSE
 
 import argparse
 
 import numpy as np
 
-from pylibfranka import ControllerMode, JointVelocities, Robot
+from example_common import (
+    MotionGenerator,
+    add_robot_arguments,
+    connect,
+    get_profile,
+    validate_joint_goal,
+)
+
+from pylibdiana import ControllerMode, JointVelocities
 
 
 def main():
     # Parse command line arguments
     parser = argparse.ArgumentParser()
-    parser.add_argument("--ip", type=str, default="localhost", help="Robot IP address")
+    add_robot_arguments(parser)
     args = parser.parse_args()
 
     # Connect to robot
-    robot = Robot(args.ip)
+    robot = connect(args)
+    profile = get_profile(args)
 
     try:
         # Set collision behavior
@@ -38,8 +48,24 @@ def main():
         print("Please make sure to have the user stop button at hand!")
         input("Press Enter to continue...")
 
+        # First move the robot to the ready pose of the selected arm type.
+        q_goal = list(profile.q_ready)
+        validate_joint_goal(q_goal)
+        motion_generator = MotionGenerator(speed_factor=0.5, q_goal=q_goal)
+
+        position_control = robot.start_joint_position_control(ControllerMode.JointImpedance)
+        while True:
+            state, duration = position_control.readOnce()
+            joint_positions = motion_generator(state, duration.to_sec())
+            position_control.writeOnce(joint_positions)
+            if joint_positions.motion_finished:
+                robot.stop()
+                break
+
+        print("Finished moving to initial joint configuration.")
+
         # Start joint velocity control with external control loop
-        active_control = robot.start_joint_velocity_control(ControllerMode.CartesianImpedance)
+        active_control = robot.start_joint_velocity_control(ControllerMode.JointImpedance)
 
         time_max = 1.0
         omega_max = 1.0
@@ -61,15 +87,7 @@ def main():
             omega = cycle * omega_max / 2.0 * (1.0 - np.cos(2.0 * np.pi / time_max * time_elapsed))
 
             # Update joint positions
-            velocities = [
-                0.0,
-                0.0,
-                0.0,
-                omega,
-                omega,
-                omega,
-                omega,
-            ]
+            velocities = [direction * omega for direction in profile.joint_velocity_direction]
 
             # Set joint positions
             joint_velocities = JointVelocities(velocities)

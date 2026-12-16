@@ -1,4 +1,5 @@
 // Copyright (c) 2025 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-robot-model tolerance)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #pragma once
 
@@ -67,6 +68,17 @@ class JointVelocityLimitsConfig {
    * @param urdf_string The URDF string to parse for joint velocity limit parameters
    */
   explicit JointVelocityLimitsConfig(const std::string& urdf_string) { parseFromURDF(urdf_string); }
+
+  /**
+   * Constructor that parses URDF string and uses a model specific velocity limit tolerance
+   * @param urdf_string The URDF string to parse for joint velocity limit parameters
+   * @param tolerance Per-joint tolerance that is subtracted from the computed velocity limits
+   */
+  JointVelocityLimitsConfig(const std::string& urdf_string,
+                            const std::array<double, kNumJoints>& tolerance)
+      : tolerance_(tolerance) {
+    parseFromURDF(urdf_string);
+  }
 
   /**
    * Get joint parameters for a specific joint
@@ -138,6 +150,8 @@ class JointVelocityLimitsConfig {
   static int getJointIndex(const std::string& joint_name);
 
   std::array<PositionBasedJointVelocityLimitConstants, kNumJoints> joint_params_;
+  /// Tolerance for the velocity limits. Defaults to the generic kLimitEps (1e-3).
+  std::array<double, kNumJoints> tolerance_{{1e-3, 1e-3, 1e-3, 1e-3, 1e-3, 1e-3, 1e-3}};
 };
 
 }  // namespace franka

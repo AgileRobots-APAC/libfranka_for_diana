@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <gtest/gtest.h>
 
@@ -36,6 +37,7 @@ class RobotImplTests : public testing::Test {
       : default_server(),
         default_robot(std::make_unique<franka::Network>("127.0.0.1", kCommandPort),
                       0,
+                      franka::ArmType::kDiana7,
                       franka::RealtimeConfig::kIgnore) {}
 
  protected:
@@ -80,7 +82,8 @@ TEST(RobotImpl, StopsIfServerDiesInActiveControl) {
 
   {
     RobotMockServer server;
-    robot.reset(new franka::Robot("127.0.0.1", franka::RealtimeConfig::kIgnore));
+    robot.reset(
+        new franka::Robot("127.0.0.1", franka::ArmType::kDiana7, franka::RealtimeConfig::kIgnore));
 
     server
         .onSendUDP<RobotState>([=](RobotState& robot_state) {
@@ -454,7 +457,7 @@ TEST(RobotImplTest, CanReceiveMotionRejected) {
   {
     auto mock_server = RobotMockServer{};
     Robot::Impl robot{std::make_unique<franka::Network>("127.0.0.1", kCommandPort), 0,
-                      franka::RealtimeConfig::kIgnore};
+                      franka::ArmType::kDiana7, franka::RealtimeConfig::kIgnore};
     mock_server
         .onSendUDP<RobotState>([=](RobotState& robot_state) {
           robot_state.motion_generator_mode = MotionGeneratorMode::kIdle;
@@ -654,7 +657,7 @@ TEST(RobotImplTest, CancelMotionErrorThrowsControlException) {
 
   RobotMockServer server;
   Robot::Impl robot(std::make_unique<franka::Network>("127.0.0.1", kCommandPort), 0,
-                    franka::RealtimeConfig::kIgnore);
+                    franka::ArmType::kDiana7, franka::RealtimeConfig::kIgnore);
 
   server
       .onSendUDP<RobotState>([](RobotState& robot_state) {
@@ -1029,7 +1032,7 @@ TEST(RobotImplConnectionTests, StopsIfControlConnectionClosed) {
     RobotMockServer server;
 
     robot.reset(new Robot::Impl(std::make_unique<franka::Network>("127.0.0.1", kCommandPort, 200ms),
-                                0, franka::RealtimeConfig::kIgnore));
+                                0, franka::ArmType::kDiana7, franka::RealtimeConfig::kIgnore));
 
     RobotState robot_state;
     server.sendRandomState<RobotState>([](auto s) { randomRobotState(s); }, &robot_state)
@@ -1055,7 +1058,7 @@ TEST(RobotImplLoggingTests, LogMadeIfErrorReceived) {
   std::vector<RobotState> states;
 
   Robot::Impl robot_with_logs(std::make_unique<franka::Network>("127.0.0.1", kCommandPort),
-                              log_size, franka::RealtimeConfig::kIgnore);
+                              log_size, franka::ArmType::kDiana7, franka::RealtimeConfig::kIgnore);
 
   uint32_t move_id;
   server
@@ -1157,7 +1160,7 @@ TEST(RobotImplLoggingTests, LogShowsOnlyTheLastMotion) {
   std::vector<RobotState> states;
 
   Robot::Impl robot_with_logs(std::make_unique<franka::Network>("127.0.0.1", kCommandPort),
-                              log_size, franka::RealtimeConfig::kIgnore);
+                              log_size, franka::ArmType::kDiana7, franka::RealtimeConfig::kIgnore);
 
   uint32_t move_id;
   server

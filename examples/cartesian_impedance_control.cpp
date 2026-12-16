@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type examples)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <array>
 #include <cmath>
@@ -25,14 +26,14 @@
 
 int main(int argc, char** argv) {
   // Check whether the required arguments were passed
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <robot-hostname>" << std::endl;
+  ExampleArgs args;
+  if (!parseExampleArgs(argc, argv, 0, "", &args)) {
     return -1;
   }
 
   // Compliance parameters
-  const double translational_stiffness{150.0};
-  const double rotational_stiffness{10.0};
+  const double translational_stiffness{args.profile->cartesian_translational_stiffness};
+  const double rotational_stiffness{args.profile->cartesian_rotational_stiffness};
   Eigen::MatrixXd stiffness(6, 6);
   Eigen::MatrixXd damping(6, 6);
   stiffness.setZero();
@@ -46,8 +47,8 @@ int main(int argc, char** argv) {
 
   try {
     // connect to robot
-    franka::Robot robot(argv[1]);
-    setDefaultBehavior(robot);
+    franka::Robot robot(args.hostname, args.arm_type, args.realtime_config);
+    setDefaultBehavior(robot, *args.profile);
     // load the kinematics and dynamics model
     franka::Model model = robot.loadModel();
 

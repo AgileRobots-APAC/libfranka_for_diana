@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <gmock/gmock.h>
 
@@ -37,7 +38,7 @@ const std::optional<std::vector<double>> kNoMaximumVelocities = std::nullopt;
 
 class RobotTests : public ::testing::Test {
  public:
-  RobotTests() : default_robot("127.0.0.1", RealtimeConfig::kIgnore) {}
+  RobotTests() : default_robot("127.0.0.1", franka::ArmType::kDiana7, RealtimeConfig::kIgnore) {}
 
  protected:
   RobotMockServer default_server;
@@ -451,7 +452,8 @@ TEST_F(RobotTests, ThrowsIfConflictingOperationIsRunning) {
 }
 
 TEST(RobotConnectionTests, CannotConnectIfNoServerRunning) {
-  EXPECT_THROW(Robot robot("127.0.0.1", franka::RealtimeConfig::kIgnore), NetworkException)
+  EXPECT_THROW(Robot robot("127.0.0.1", franka::ArmType::kDiana7, franka::RealtimeConfig::kIgnore),
+               NetworkException)
       << "Shut down local robot service to run tests.";
 }
 
@@ -460,7 +462,7 @@ TEST(RobotConnectionTests, ThrowsOnIncompatibleLibraryVersion) {
     return Connect::Response(Connect::Status::kIncompatibleLibraryVersion);
   });
 
-  EXPECT_THROW(Robot robot("127.0.0.1", franka::RealtimeConfig::kIgnore),
+  EXPECT_THROW(Robot robot("127.0.0.1", franka::ArmType::kDiana7, franka::RealtimeConfig::kIgnore),
                IncompatibleVersionException);
 }
 
@@ -534,8 +536,8 @@ TEST(RobotMultipleControlTests, CanStartOnlyOneControl) {
   RobotMockServer server;
   auto network = std::make_unique<Network>("127.0.0.1", robot::kCommandPort);
 
-  auto robot_impl_mock =
-      std::make_shared<RobotImplMock>(std::move(network), 0, RealtimeConfig::kIgnore);
+  auto robot_impl_mock = std::make_shared<RobotImplMock>(
+      std::move(network), 0, franka::ArmType::kDiana7, RealtimeConfig::kIgnore);
   RobotMock robot(robot_impl_mock);
 
   server.sendEmptyState<robot::RobotState>().spinOnce();

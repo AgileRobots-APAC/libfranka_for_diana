@@ -1,9 +1,9 @@
 API Overview
 ============
 
-.. currentmodule:: pylibfranka
+.. currentmodule:: pylibdiana
 
-This page provides a complete overview of all classes, types, and functions in pylibfranka.
+This page provides a complete overview of all classes, types, and functions in pylibdiana.
 
 Complete Class Reference
 -------------------------

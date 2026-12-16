@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <franka/active_control.h>
 #include <franka/active_motion_generator.h>
@@ -22,10 +23,14 @@ void assertOwningLock(const std::unique_lock<std::mutex>& lock) {
   }
 }
 
-Robot::Robot(const std::string& franka_address, RealtimeConfig realtime_config, size_t log_size)
+Robot::Robot(const std::string& franka_address,
+             ArmType arm_type,
+             RealtimeConfig realtime_config,
+             size_t log_size)
     : impl_{new Robot::Impl(
           std::make_unique<Network>(franka_address, research_interface::robot::kCommandPort),
           log_size,
+          arm_type,
           realtime_config)} {}
 
 // Has to be declared here, as the Impl type is incomplete in the header.

@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type examples)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <array>
 #include <atomic>
@@ -40,8 +41,8 @@ std::ostream& operator<<(std::ostream& ostream, const std::array<T, N>& array) {
 
 int main(int argc, char** argv) {  // NOLINT(readability-function-cognitive-complexity)
   // Check whether the required arguments were passed.
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <robot-hostname>" << std::endl;
+  ExampleArgs args;
+  if (!parseExampleArgs(argc, argv, 0, "", &args)) {
     return -1;
   }
   // Set and initialize trajectory parameters.
@@ -101,11 +102,11 @@ int main(int argc, char** argv) {  // NOLINT(readability-function-cognitive-comp
 
   try {
     // Connect to robot.
-    franka::Robot robot(argv[1]);
-    setDefaultBehavior(robot);
+    franka::Robot robot(args.hostname, args.arm_type, args.realtime_config);
+    setDefaultBehavior(robot, *args.profile);
 
     // First move the robot to a suitable joint configuration
-    std::array<double, 7> q_goal = {{0, -M_PI_4, 0, -3 * M_PI_4, 0, M_PI_2, M_PI_4}};
+    std::array<double, 7> q_goal = args.profile->q_ready;
     MotionGenerator motion_generator(0.5, q_goal);
     std::cout << "WARNING: This example will move the robot! "
               << "Please make sure to have the user stop button at hand!" << std::endl
@@ -113,14 +114,6 @@ int main(int argc, char** argv) {  // NOLINT(readability-function-cognitive-comp
     std::cin.ignore();
     robot.control(motion_generator);
     std::cout << "Finished moving to initial joint configuration." << std::endl;
-
-    // Set additional parameters always before the control loop, NEVER in the control loop!
-    // Set collision behavior.
-    robot.setCollisionBehavior(
-        {{20.0, 20.0, 18.0, 18.0, 16.0, 14.0, 12.0}}, {{20.0, 20.0, 18.0, 18.0, 16.0, 14.0, 12.0}},
-        {{20.0, 20.0, 18.0, 18.0, 16.0, 14.0, 12.0}}, {{20.0, 20.0, 18.0, 18.0, 16.0, 14.0, 12.0}},
-        {{20.0, 20.0, 20.0, 25.0, 25.0, 25.0}}, {{20.0, 20.0, 20.0, 25.0, 25.0, 25.0}},
-        {{20.0, 20.0, 20.0, 25.0, 25.0, 25.0}}, {{20.0, 20.0, 20.0, 25.0, 25.0, 25.0}});
 
     // Load the kinematics and dynamics model.
     franka::Model model = robot.loadModel();
@@ -173,14 +166,15 @@ int main(int argc, char** argv) {  // NOLINT(readability-function-cognitive-comp
 
     // Set gains for the joint impedance control.
     // Stiffness
-    const std::array<double, 7> k_gains = {{600.0, 600.0, 600.0, 600.0, 250.0, 150.0, 50.0}};
+    const std::array<double, 7> k_gains = args.profile->k_gains;
     // Damping
-    const std::array<double, 7> d_gains = {{50.0, 50.0, 50.0, 50.0, 30.0, 25.0, 15.0}};
+    const std::array<double, 7> d_gains = args.profile->d_gains;
 
     // Define callback for the joint torque control loop.
     std::function<franka::Torques(const franka::RobotState&, franka::Duration)>
         impedance_control_callback =
-            [&print_data, &model, k_gains, d_gains](
+            [&print_data, &model, k_gains, d_gains,
+             max_torque_rate = franka::rateLimitsFor(args.arm_type).max_torque_rate](
                 const franka::RobotState& state, franka::Duration /*period*/) -> franka::Torques {
       // Read current coriolis terms from model.
       std::array<double, 7> coriolis = model.coriolis(state);
@@ -198,7 +192,7 @@ int main(int argc, char** argv) {  // NOLINT(readability-function-cognitive-comp
       // rate limiting for the control loop (activated by default), the torque would anyway be
       // adjusted!
       std::array<double, 7> tau_d_rate_limited =
-          franka::limitRate(franka::kMaxTorqueRate, tau_d_calculated, state.tau_J_d);
+          franka::limitRate(max_torque_rate, tau_d_calculated, state.tau_J_d);
 
       // Update data to print.
       if (print_data.mutex.try_lock()) {

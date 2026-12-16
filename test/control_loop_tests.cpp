@@ -5,6 +5,7 @@
 
 #include <gmock/gmock.h>
 
+#include <franka/exception.h>
 #include <franka/lowpass_filter.h>
 #include "control_loop.h"
 #include "motion_generator_traits.h"

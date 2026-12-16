@@ -1,7 +1,12 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-robot-model rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include "robot_impl.h"
 
+#include <tinyxml2.h>
+
+#include <algorithm>
+#include <cctype>
 #include <sstream>
 
 #include "franka/control_tools.h"
@@ -43,10 +48,65 @@ inline ControlException createControlException(const char* message,
   return ControlException(message_stream.str(), log);
 }
 
+// Returns the robot type reported by the robot: the name of the <robot> element of its URDF
+// (e.g. "diana7g2"), or an empty string if it cannot be determined.
+std::string readRobotTypeFromUrdf(const std::string& urdf) {
+  tinyxml2::XMLDocument doc;
+  if (doc.Parse(urdf.c_str(), urdf.size()) != tinyxml2::XML_SUCCESS) {
+    return "";
+  }
+  const tinyxml2::XMLElement* robot_element = doc.FirstChildElement("robot");
+  if (robot_element == nullptr) {
+    return "";
+  }
+  const char* name = robot_element->Attribute("name");
+  return name == nullptr ? "" : name;
+}
+
+// Lower case without leading and trailing whitespace, so that e.g. "Diana7G2 " equals "diana7g2".
+std::string normalizeRobotType(const std::string& name) {
+  const auto is_space = [](unsigned char c) { return std::isspace(c) != 0; };
+  auto begin = std::find_if_not(name.begin(), name.end(), is_space);
+  auto end = std::find_if_not(name.rbegin(), name.rend(), is_space).base();
+  std::string result = begin < end ? std::string(begin, end) : std::string();
+  std::transform(result.begin(), result.end(), result.begin(),
+                 [](unsigned char c) { return static_cast<char>(std::tolower(c)); });
+  return result;
+}
+
+// Throws ArmTypeMismatchException if the robot does not report the given arm type. The comparison
+// ignores case and surrounding whitespace.
+void checkArmType(ArmType arm_type, const std::string& urdf) {
+  const std::string connected = normalizeRobotType(readRobotTypeFromUrdf(urdf));
+  if (connected.empty()) {
+    const std::string message =
+        std::string("libfranka robot: Cannot determine the robot type of ") +
+        "the connected robot (no <robot name=...> in its URDF), cannot " +
+        "verify ArmType::" + toString(arm_type) + ".";
+    logging::logError(message);
+    throw ArmTypeMismatchException(message);
+  }
+  if (connected != toString(arm_type)) {
+    const std::string message =
+        std::string("libfranka robot: Arm type mismatch: the robot was ") + "created as '" +
+        toString(arm_type) + "' but the connected robot reports '" + connected +
+        "'. Use the correct ArmType.";
+    logging::logError(message);
+    throw ArmTypeMismatchException(message);
+  }
+}
+
 }  // anonymous namespace
 
-Robot::Impl::Impl(std::unique_ptr<Network> network, size_t log_size, RealtimeConfig realtime_config)
-    : network_{std::move(network)}, logger_{log_size}, realtime_config_{realtime_config} {
+Robot::Impl::Impl(std::unique_ptr<Network> network,
+                  size_t log_size,
+                  ArmType arm_type,
+                  RealtimeConfig realtime_config)
+    : network_{std::move(network)},
+      logger_{log_size},
+      realtime_config_{realtime_config},
+      arm_type_{arm_type},
+      rate_limits_{rateLimitsFor(arm_type)} {
   if (network_ == nullptr) {
     throw std::invalid_argument("libfranka robot: Invalid network argument");
   }
@@ -71,7 +131,10 @@ Robot::Impl::Impl(std::unique_ptr<Network> network, size_t log_size, RealtimeCon
 
   auto get_robot_model =
       this->executeCommand<research_interface::robot::GetRobotModel, GetRobotModelResult>();
-  joint_velocity_limits_config_ = JointVelocityLimitsConfig(get_robot_model.robot_model_urdf);
+  // The robot type reported by the controller must match the arm type given by the user.
+  checkArmType(arm_type_, get_robot_model.robot_model_urdf);
+  joint_velocity_limits_config_ = JointVelocityLimitsConfig(
+      get_robot_model.robot_model_urdf, rate_limits_.joint_velocity_limits_tolerance);
 }
 
 RobotState Robot::Impl::updateMotion(
@@ -226,6 +289,10 @@ bool Robot::Impl::controllerRunning() const noexcept {
 
 RealtimeConfig Robot::Impl::realtimeConfig() const noexcept {
   return realtime_config_;
+}
+
+const RateLimits& Robot::Impl::rateLimits() const {
+  return rate_limits_;
 }
 
 std::array<double, RobotControl::kNumJoints> Robot::Impl::getUpperJointVelocityLimits(

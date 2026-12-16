@@ -1,7 +1,7 @@
 Dynamics Model
 ==============
 
-.. currentmodule:: pylibfranka
+.. currentmodule:: pylibdiana
 
 The :class:`Model` class provides robot dynamics model for computing kinematics and dynamics quantities.
 
@@ -47,9 +47,9 @@ coriolis
 
    .. code-block:: python
 
-       import pylibfranka
+       import pylibdiana
 
-       robot = pylibfranka.Robot("172.16.0.2")
+       robot = pylibdiana.Robot("172.16.0.2")
        model = robot.load_model()
        state = robot.read_once()
 
@@ -78,9 +78,9 @@ gravity
 
    .. code-block:: python
 
-       import pylibfranka
+       import pylibdiana
 
-       robot = pylibfranka.Robot("172.16.0.2")
+       robot = pylibdiana.Robot("172.16.0.2")
        model = robot.load_model()
        state = robot.read_once()
 
@@ -107,10 +107,10 @@ mass
 
    .. code-block:: python
 
-       import pylibfranka
+       import pylibdiana
        import numpy as np
 
-       robot = pylibfranka.Robot("172.16.0.2")
+       robot = pylibdiana.Robot("172.16.0.2")
        model = robot.load_model()
        state = robot.read_once()
 
@@ -151,10 +151,10 @@ zero_jacobian
 
    .. code-block:: python
 
-       import pylibfranka
+       import pylibdiana
        import numpy as np
 
-       robot = pylibfranka.Robot("172.16.0.2")
+       robot = pylibdiana.Robot("172.16.0.2")
        model = robot.load_model()
        state = robot.read_once()
 

@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type examples)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <array>
 #include <iostream>
@@ -23,21 +24,21 @@
 
 int main(int argc, char** argv) {
   // Check whether the required arguments were passed
-  if (argc != 2) {
-    std::cerr << "Usage: " << argv[0] << " <robot-hostname>" << std::endl;
+  ExampleArgs args;
+  if (!parseExampleArgs(argc, argv, 0, "", &args)) {
     return -1;
   }
   // parameters
   double desired_mass{0.0};
-  constexpr double target_mass{1.0};    // NOLINT(readability-identifier-naming)
-  constexpr double k_p{1.0};            // NOLINT(readability-identifier-naming)
-  constexpr double k_i{2.0};            // NOLINT(readability-identifier-naming)
-  constexpr double filter_gain{0.001};  // NOLINT(readability-identifier-naming)
+  constexpr double target_mass{1.0};          // NOLINT(readability-identifier-naming)
+  const double k_p{args.profile->force_k_p};  // NOLINT(readability-identifier-naming)
+  const double k_i{args.profile->force_k_i};  // NOLINT(readability-identifier-naming)
+  constexpr double filter_gain{0.001};        // NOLINT(readability-identifier-naming)
 
   try {
     // connect to robot
-    franka::Robot robot(argv[1]);
-    setDefaultBehavior(robot);
+    franka::Robot robot(args.hostname, args.arm_type, args.realtime_config);
+    setDefaultBehavior(robot, *args.profile);
     // load the kinematics and dynamics model
     franka::Model model = robot.loadModel();
 

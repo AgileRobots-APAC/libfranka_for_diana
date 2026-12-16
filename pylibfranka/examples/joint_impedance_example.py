@@ -2,6 +2,7 @@
 
 
 # Copyright (c) 2025 Franka Robotics GmbH
+# Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type examples)
 # Use of this source code is governed by the Apache-2.0 license, see LICENSE
 
 """
@@ -18,7 +19,15 @@ import time
 
 import numpy as np
 
-from pylibfranka import Robot, Torques
+from example_common import (
+    MotionGenerator,
+    add_robot_arguments,
+    connect,
+    get_profile,
+    validate_joint_goal,
+)
+
+from pylibdiana import ControllerMode, Torques
 
 
 class SimpleMotionGenerator:
@@ -67,21 +76,23 @@ class SimpleMotionGenerator:
 def main():
     # Parse command line arguments
     parser = argparse.ArgumentParser()
-    parser.add_argument("--ip", type=str, default="localhost", help="Robot IP address")
+    add_robot_arguments(parser)
     args = parser.parse_args()
 
-    # Define a sequence of target joint configurations
+    # Define a sequence of target joint configurations. Joint 4 is positive on Diana arms (opposite
+    # to Franka); joint 6 has the sign of the selected arm type.
+    s6 = get_profile(args).joint6_sign
     target_joint_positions = [
         # Home position (slightly bent arm)
-        [0.0, -0.3, 0.0, -1.8, 0.0, 1.5, 0.0],
+        [0.0, -0.3, 0.0, 1.8, 0.0, 1.5 * s6, 0.0],
         # Extended arm pointing forward
-        [0.0, 0.0, 0.0, -1.57, 0.0, 1.57, 0.0],
+        [0.0, 0.0, 0.0, 1.57, 0.0, 1.57 * s6, 0.0],
         # Arm pointing to the right
-        [0.5, -0.3, 0.0, -1.8, 0.0, 1.5, 0.0],
+        [0.5, -0.3, 0.0, 1.8, 0.0, 1.5 * s6, 0.0],
         # Arm pointing to the left
-        [-0.5, -0.3, 0.0, -1.8, 0.0, 1.5, 0.0],
+        [-0.5, -0.3, 0.0, 1.8, 0.0, 1.5 * s6, 0.0],
         # Home position again
-        [0.0, -0.3, 0.0, -1.8, 0.0, 1.5, 0.0],
+        [0.0, -0.3, 0.0, 1.8, 0.0, 1.5 * s6, 0.0],
     ]
 
     # Compliance parameters
@@ -90,7 +101,7 @@ def main():
 
     try:
         # Connect to robot
-        robot = Robot(args.ip)
+        robot = connect(args)
 
         # Set default behavior
         robot.set_collision_behavior(
@@ -99,6 +110,26 @@ def main():
             [100.0, 100.0, 100.0, 100.0, 100.0, 100.0],
             [100.0, 100.0, 100.0, 100.0, 100.0, 100.0],
         )
+
+        # First move the robot to the ready pose of the selected arm type
+        print("WARNING: This example will move the robot!")
+        print("Please make sure to have the user stop button at hand!")
+        input("Press Enter to continue...")
+
+        q_goal = list(get_profile(args).q_ready)
+        validate_joint_goal(q_goal)
+        motion_generator = MotionGenerator(speed_factor=0.5, q_goal=q_goal)
+
+        position_control = robot.start_joint_position_control(ControllerMode.JointImpedance)
+        while True:
+            state, duration = position_control.readOnce()
+            joint_positions = motion_generator(state, duration.to_sec())
+            position_control.writeOnce(joint_positions)
+            if joint_positions.motion_finished:
+                robot.stop()
+                break
+
+        print("Finished moving to initial joint configuration.")
 
         # Get initial state
         initial_state = robot.read_once()

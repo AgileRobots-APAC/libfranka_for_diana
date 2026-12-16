@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <gmock/gmock.h>
 
@@ -26,6 +27,7 @@ class ActiveMotionGeneratorTest : public ::testing::Test {
       : robot_impl_mock_(std::make_shared<RobotImplMock>(
             std::move(std::make_unique<Network>("127.0.0.1", robot::kCommandPort)),
             0,
+            franka::ArmType::kDiana7,
             RealtimeConfig::kIgnore)),
         robot_(RobotMock(robot_impl_mock_)){};
 

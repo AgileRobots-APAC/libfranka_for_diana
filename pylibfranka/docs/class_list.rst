@@ -1,7 +1,7 @@
 Class List
 ==========
 
-.. currentmodule:: pylibfranka
+.. currentmodule:: pylibdiana
 
 Here are all the classes, structs, enums, and types with brief descriptions:
 

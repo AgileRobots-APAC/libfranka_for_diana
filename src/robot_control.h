@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-robot-model rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #pragma once
 
@@ -6,6 +7,7 @@
 #include <optional>
 
 #include <franka/control_types.h>
+#include <franka/robot_limits.h>
 #include <franka/robot_state.h>
 #include <research_interface/robot/rbk_types.h>
 #include <research_interface/robot/service_types.h>
@@ -83,6 +85,11 @@ class RobotControl {
    * @return RealtimeConfig The realtime configuration.
    */
   virtual RealtimeConfig realtimeConfig() const noexcept = 0;
+
+  /**
+   * @return const RateLimits& The rate limits of the arm type this robot was created with.
+   */
+  virtual const RateLimits& rateLimits() const = 0;
 
   /**
    * Computes the upper joint velocity limits based on current joint positions.

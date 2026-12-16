@@ -84,7 +84,7 @@ pipeline {
               stage('Build examples (debug)') {
                 steps {
                   dir("build-debug-examples.${env.DISTRO}") {
-                    sh "cmake -DFranka_DIR:PATH=../build-debug.${env.DISTRO} ../examples"
+                    sh "cmake -DDiana_DIR:PATH=../build-debug.${env.DISTRO} ../examples"
                     sh 'make -j$(nproc)'
                   }
                 }
@@ -92,7 +92,7 @@ pipeline {
               stage('Build examples (release)') {
                 steps {
                   dir("build-release-examples.${env.DISTRO}") {
-                    sh "cmake -DFranka_DIR:PATH=../build-release.${env.DISTRO} ../examples"
+                    sh "cmake -DDiana_DIR:PATH=../build-release.${env.DISTRO} ../examples"
                     sh 'make -j$(nproc)'
                   }
                 }

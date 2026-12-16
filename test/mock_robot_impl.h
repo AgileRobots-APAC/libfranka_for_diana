@@ -1,4 +1,5 @@
 // Copyright (c) 2023 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-arm-type rate limits)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #pragma once
 
@@ -12,8 +13,11 @@ using namespace research_interface;
 class RobotImplMock : public Robot::Impl {
  public:
   virtual ~RobotImplMock() = default;
-  RobotImplMock(std::unique_ptr<Network> network, size_t log_size, RealtimeConfig realtime_config)
-      : Robot::Impl(std::move(network), log_size, realtime_config){};
+  RobotImplMock(std::unique_ptr<Network> network,
+                size_t log_size,
+                ArmType arm_type,
+                RealtimeConfig realtime_config)
+      : Robot::Impl(std::move(network), log_size, arm_type, realtime_config){};
   MOCK_METHOD(uint32_t,
               startMotion,
               (research_interface::robot::Move::ControllerMode,

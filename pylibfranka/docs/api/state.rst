@@ -1,7 +1,7 @@
 Robot State
 ===========
 
-.. currentmodule:: pylibfranka
+.. currentmodule:: pylibdiana
 
 Robot state information including joint positions, velocities, torques, and Cartesian poses.
 
@@ -27,9 +27,9 @@ Robot state can be obtained in two ways:
 
 .. code-block:: python
 
-    import pylibfranka
+    import pylibdiana
 
-    robot = pylibfranka.Robot("172.16.0.2")
+    robot = pylibdiana.Robot("172.16.0.2")
     
     # Method 1: Read once outside control loop
     state = robot.read_once()
@@ -516,9 +516,9 @@ Values
 
     state = robot.read_once()
     
-    if state.robot_mode == pylibfranka.RobotMode.Idle:
+    if state.robot_mode == pylibdiana.RobotMode.Idle:
         print("Robot is idle")
-    elif state.robot_mode == pylibfranka.RobotMode.Move:
+    elif state.robot_mode == pylibdiana.RobotMode.Move:
         print("Robot is moving")
 
 Duration Class
@@ -557,11 +557,11 @@ Example 1: Monitoring Robot State
 
 .. code-block:: python
 
-    import pylibfranka
+    import pylibdiana
     import numpy as np
 
     def main():
-        robot = pylibfranka.Robot("172.16.0.2")
+        robot = pylibdiana.Robot("172.16.0.2")
         
         for i in range(10):
             state = robot.read_once()
@@ -593,12 +593,12 @@ Example 2: Logging State Data
 
 .. code-block:: python
 
-    import pylibfranka
+    import pylibdiana
     import numpy as np
     import csv
 
     def main():
-        robot = pylibfranka.Robot("172.16.0.2")
+        robot = pylibdiana.Robot("172.16.0.2")
         model = robot.load_model()
         
         # Prepare data logging
@@ -620,7 +620,7 @@ Example 2: Logging State Data
                 })
                 
                 # Control (gravity is automatically compensated)
-                tau = pylibfranka.Torques([0, 0, 0, 0, 0, 0, 0])
+                tau = pylibdiana.Torques([0, 0, 0, 0, 0, 0, 0])
                 control.writeOnce(tau)
                 
         finally:

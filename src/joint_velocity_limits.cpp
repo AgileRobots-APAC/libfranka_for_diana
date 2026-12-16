@@ -1,4 +1,5 @@
 // Copyright (c) 2025 Franka Robotics GmbH
+// Copyright (c) 2026 Agile Robots SE (modifications: per-robot-model tolerance)
 // Use of this source code is governed by the Apache-2.0 license, see LICENSE
 #include <franka/joint_velocity_limits.h>
 #include <franka/rate_limiting.h>
@@ -124,7 +125,7 @@ JointVelocityLimitsConfig::getUpperJointVelocityLimits(
                                    std::sqrt(std::max(0.0, 2.0 * params.deceleration_limit *
                                                                (params.upper_position_limit -
                                                                 joint_positions[i]))))) -
-        kJointVelocityLimitsTolerance[i];
+        tolerance_[i];
   }
   return result;
 }
@@ -141,7 +142,7 @@ JointVelocityLimitsConfig::getLowerJointVelocityLimits(
                                    std::sqrt(std::max(0.0, 2.0 * params.deceleration_limit *
                                                                (-params.lower_position_limit +
                                                                 joint_positions[i]))))) +
-        kJointVelocityLimitsTolerance[i];
+        tolerance_[i];
   }
   return result;
 }
